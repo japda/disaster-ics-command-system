@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICS 事故現場指揮系統｜起源、架構與台灣現況</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:    #1c3557;
+    --navy-mid:#2a4f7a;
+    --navy-lt: #3a6fa8;
+    --steel:   #4e7da8;
+    --ice:     #e8f1fa;
+    --ice-mid: #cce0f5;
+    --amber:   #c47f1a;
+    --amber-lt:#f9edd4;
+    --sage:    #3d6e5c;
+    --sage-lt: #d4ece3;
+    --coral:   #b84a3a;
+    --coral-lt:#f5ddd9;
+    --gray-dk: #3a3a3a;
+    --gray:    #6b7280;
+    --gray-lt: #f4f5f6;
+    --border:  #dce4ef;
+    --white:   #ffffff;
+    --text:    #222831;
+    --serif: 'Noto Serif TC', serif;
+    --sans:  'Noto Sans TC', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--text);
+    background: #f2f5f9;
+    line-height: 1.75;
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--navy);
+    display: flex; align-items: center; gap: 0;
+    padding: 0 2rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  }
+  .nav-logo {
+    font-family: var(--serif);
+    font-size: 1rem; font-weight: 700;
+    color: #fff;
+    padding: 1rem 1.5rem 1rem 0;
+    border-right: 1px solid rgba(255,255,255,0.15);
+    white-space: nowrap;
+    letter-spacing: .04em;
+  }
+  .nav-links { display: flex; gap: 0; flex-wrap: wrap; }
+  .nav-links a {
+    color: rgba(255,255,255,0.78);
+    text-decoration: none;
+    font-size: 0.85rem;
+    padding: 1rem 1rem;
+    transition: color .2s, background .2s;
+    white-space: nowrap;
+  }
+  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.08); }
+
+  /* ===== HERO ===== */
+  .hero {
+    background: linear-gradient(160deg, var(--navy) 0%, var(--navy-mid) 55%, var(--steel) 100%);
+    color: #fff;
+    padding: 5rem 2rem 4rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.02) 0px,
+      rgba(255,255,255,0.02) 1px,
+      transparent 1px,
+      transparent 40px
+    );
+  }
+  .hero-tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 2rem;
+    padding: .35rem 1.1rem;
+    font-size: .8rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 1rem;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.25);
+  }
+  .hero-sub {
+    font-size: 1.05rem;
+    color: rgba(255,255,255,0.8);
+    max-width: 600px;
+    margin: 0 auto 2.5rem;
+  }
+  .hero-badges { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+  .badge {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: .35rem;
+    padding: .4rem 1rem;
+    font-size: .82rem;
+    font-weight: 500;
+  }
+
+  /* ===== LAYOUT ===== */
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 1.5rem; }
+  section { padding: 4rem 0; }
+  section + section { border-top: 1px solid var(--border); }
+
+  /* ===== SECTION HEADERS ===== */
+  .sec-label {
+    font-size: .75rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--navy-lt);
+    margin-bottom: .5rem;
+  }
+  .sec-title {
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    color: var(--navy);
+    line-height: 1.3;
+    margin-bottom: 1rem;
+  }
+  .sec-lead {
+    font-size: 1.02rem;
+    color: var(--gray);
+    max-width: 700px;
+    margin-bottom: 2.5rem;
+  }
+
+  /* ===== TIMELINE ===== */
+  .timeline { position: relative; padding-left: 2.5rem; }
+  .timeline::before {
+    content: '';
+    position: absolute; left: .75rem; top: 0; bottom: 0;
+    width: 2px; background: var(--ice-mid);
+  }
+  .tl-item { position: relative; margin-bottom: 2.5rem; }
+  .tl-dot {
+    position: absolute; left: -2.5rem;
+    width: 1.4rem; height: 1.4rem;
+    border-radius: 50%;
+    background: var(--navy-mid);
+    border: 3px solid var(--ice);
+    top: .1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tl-dot-inner { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+  .tl-year {
+    font-size: .75rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--navy-lt);
+    margin-bottom: .3rem;
+  }
+  .tl-title {
+    font-family: var(--serif);
+    font-size: 1.1rem; font-weight: 700;
+    color: var(--navy);
+    margin-bottom: .4rem;
+  }
+  .tl-text { font-size: .95rem; color: var(--gray-dk); line-height: 1.8; }
+
+  /* ===== FIRE CALLOUT ===== */
+  .callout-fire {
+    background: var(--coral-lt);
+    border-left: 4px solid var(--coral);
+    border-radius: .5rem;
+    padding: 1.25rem 1.5rem;
+    margin: 2rem 0;
+    display: flex; gap: 1rem; align-items: flex-start;
+  }
+  .callout-fire .icon { font-size: 2rem; flex-shrink: 0; }
+  .callout-fire strong { color: var(--coral); }
+
+  /* ===== ICS STRUCTURE ===== */
+  .ics-org {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 2.5rem 2rem;
+    margin-bottom: 2rem;
+  }
+  .org-ic {
+    background: var(--navy);
+    color: #fff;
+    border-radius: .6rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+    max-width: 280px;
+    margin: 0 auto 1rem;
+  }
+  .org-ic-title { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+  .org-ic-name { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; margin-top: .2rem; }
+  .org-staff-row {
+    display: flex; gap: 1rem; justify-content: center;
+    margin: 1rem 0;
+    flex-wrap: wrap;
+  }
+  .org-staff {
+    background: var(--navy-mid);
+    color: #fff;
+    border-radius: .5rem;
+    padding: .6rem 1rem;
+    font-size: .82rem;
+    font-weight: 500;
+    text-align: center;
+    min-width: 90px;
+  }
+  .org-connector-v {
+    width: 2px; height: 24px; background: var(--border);
+    margin: 0 auto;
+  }
+  .org-connector-h {
+    display: flex; justify-content: center;
+    position: relative; margin-bottom: 1rem;
+  }
+  .org-connector-h::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 12%; right: 12%;
+    height: 2px; background: var(--border);
+  }
+  .org-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+  }
+
+  /* ===== SECTION CARDS ===== */
+  .sec-card {
+    border-radius: .75rem;
+    padding: 1.25rem 1.25rem;
+    border: 1px solid transparent;
+  }
+  .sec-card.ops    { background: #e8f4fd; border-color: #aed4f0; }
+  .sec-card.plan   { background: var(--sage-lt); border-color: #9ed0be; }
+  .sec-card.log    { background: var(--amber-lt); border-color: #e8c47a; }
+  .sec-card.fin    { background: #f0ebfa; border-color: #c5aae8; }
+  .sec-card.intel  { background: var(--coral-lt); border-color: #e8b0a4; }
+
+  .sec-card-head {
+    display: flex; align-items: center; gap: .6rem;
+    margin-bottom: .75rem;
+  }
+  .sec-icon {
+    width: 2rem; height: 2rem;
+    border-radius: .4rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .ops  .sec-icon { background: #185ea5; color: #fff; }
+  .plan .sec-icon { background: var(--sage); color: #fff; }
+  .log  .sec-icon { background: var(--amber); color: #fff; }
+  .fin  .sec-icon { background: #7c4daf; color: #fff; }
+  .intel .sec-icon { background: var(--coral); color: #fff; }
+
+  .sec-card h3 {
+    font-family: var(--serif);
+    font-size: .95rem; font-weight: 700;
+    color: var(--navy);
+  }
+  .sec-card .en {
+    font-size: .72rem; color: var(--gray);
+    display: block; margin-top: .1rem;
+  }
+  .sec-card p { font-size: .86rem; color: var(--gray-dk); line-height: 1.65; }
+
+  /* ===== PRINCIPLE CARDS ===== */
+  .principles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+  .princ-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    padding: 1.3rem 1.25rem;
+  }
+  .princ-num {
+    font-size: 2rem; font-weight: 700; font-family: var(--serif);
+    color: var(--ice-mid); line-height: 1;
+    margin-bottom: .5rem;
+  }
+  .princ-card h3 {
+    font-size: 1rem; font-weight: 700;
+    color: var(--navy); margin-bottom: .4rem;
+  }
+  .princ-card p { font-size: .85rem; color: var(--gray); line-height: 1.65; }
+
+  /* ===== TAIWAN SECTION ===== */
+  .tw-phases {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+  .tw-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    padding: 1.5rem 1.3rem;
+    border-top: 4px solid var(--navy-mid);
+  }
+  .tw-card.amber { border-top-color: var(--amber); }
+  .tw-card.sage  { border-top-color: var(--sage); }
+  .tw-card.coral { border-top-color: var(--coral); }
+  .tw-card h3 {
+    font-family: var(--serif);
+    font-size: 1rem; font-weight: 700;
+    color: var(--navy); margin-bottom: .5rem;
+  }
+  .tw-card ul { list-style: none; padding: 0; }
+  .tw-card ul li {
+    font-size: .88rem; color: var(--gray-dk);
+    padding: .3rem 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; gap: .5rem; align-items: flex-start;
+  }
+  .tw-card ul li:last-child { border-bottom: none; }
+  .tw-card ul li::before {
+    content: '▸'; color: var(--navy-lt);
+    flex-shrink: 0; margin-top: .05rem;
+  }
+
+  /* ===== CHALLENGE BANNER ===== */
+  .challenge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .chall-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    padding: 1.2rem 1.2rem;
+    display: flex; gap: .9rem; align-items: flex-start;
+  }
+  .chall-icon {
+    width: 2.25rem; height: 2.25rem;
+    border-radius: .45rem;
+    background: var(--ice);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; flex-shrink: 0;
+    margin-top: .1rem;
+  }
+  .chall-card h3 { font-size: .95rem; font-weight: 700; color: var(--navy); margin-bottom: .25rem; }
+  .chall-card p  { font-size: .83rem; color: var(--gray); line-height: 1.6; }
+
+  /* ===== DIAGRAM SVG wrapper ===== */
+  .svg-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    overflow-x: auto;
+    margin: 2rem 0;
+  }
+
+  /* ===== INFO CALLOUT ===== */
+  .callout-info {
+    background: var(--ice);
+    border-left: 4px solid var(--navy-lt);
+    border-radius: .5rem;
+    padding: 1.25rem 1.5rem;
+    margin: 2rem 0;
+    font-size: .93rem;
+    color: var(--gray-dk);
+  }
+  .callout-info strong { color: var(--navy); }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--navy);
+    color: rgba(255,255,255,0.55);
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    font-size: .82rem;
+    line-height: 1.8;
+  }
+  footer strong { color: rgba(255,255,255,0.8); }
+
+  /* ===== TAB SWITCHER ===== */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 2rem; flex-wrap: wrap; }
+  .tab-btn {
+    background: none; border: none; cursor: pointer;
+    padding: .7rem 1.4rem;
+    font-size: .9rem; font-weight: 500;
+    color: var(--gray);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: color .2s, border-color .2s;
+    font-family: var(--sans);
+  }
+  .tab-btn.active { color: var(--navy); border-bottom-color: var(--navy); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 640px) {
+    nav { padding: 0 1rem; }
+    .nav-links a { padding: .8rem .6rem; font-size: .78rem; }
+    section { padding: 2.5rem 0; }
+    .hero { padding: 3rem 1.25rem 2.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">ICS 指揮系統</div>
+  <div class="nav-links">
+    <a href="#origin">起源歷史</a>
+    <a href="#structure">架構組成</a>
+    <a href="#principles">核心原則</a>
+    <a href="#taiwan">台灣現況</a>
+    <a href="#challenge">挑戰展望</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">Incident Command System</div>
+  <h1>事故現場指揮系統<br>ICS 完整指引</h1>
+  <p class="hero-sub">從 1970 年加州森林大火的慘痛教訓，到台灣消防防災體系的引進與實踐</p>
+  <div class="hero-badges">
+    <span class="badge">🔥 起源：加州森林火災 1970</span>
+    <span class="badge">🏛 FIRESCOPE 計畫</span>
+    <span class="badge">🇹🇼 台灣消防署導入</span>
+    <span class="badge">📋 五大功能區塊</span>
+  </div>
+</div>
+
+<!-- 1. ORIGIN -->
+<section id="origin">
+  <div class="container">
+    <div class="sec-label">Section 01</div>
+    <h2 class="sec-title">起源與歷史發展</h2>
+    <p class="sec-lead">ICS 的誕生，源自一場讓美國政府痛定思痛的災難——1970 年南加州森林大火。</p>
+
+    <div class="callout-fire">
+      <div class="icon">🔥</div>
+      <div>
+        <strong>1970 年加州大火：ICS 的催生事件</strong><br>
+        1970 年 9 月至 10 月，南加州在短短 13 天內爆發 773 場野火，燒毀 58 萬英畝土地、摧毀 722 棟建築物，奪走 16 條人命，每日損失高達 1,800 萬美元。儘管各機關盡力救災，指揮混亂、通訊失靈、資源重複投入等問題嚴重拖累救援效率。事後調查發現，問題根源不在資源不足，而在<strong>管理與協調體系的缺失</strong>。
+      </div>
+    </div>
+
+    <div class="timeline">
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">1968</div>
+        <div class="tl-title">概念萌芽——南加州消防首長會議</div>
+        <div class="tl-text">南加州各消防首長集會，首次提出跨機關協調指揮的構想，認為必須建立一套標準化的現場管理框架，以解決多機關聯合作戰時的混亂問題。</div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">1970–1972</div>
+        <div class="tl-title">FIRESCOPE 計畫成立</div>
+        <div class="tl-text">美國國會撥款 90 萬美元，委託美國農業部林務局成立「加州消防資源組織緊急事件防救計畫」（FIRESCOPE，FIrefighting RESources of California Organized for Potential Emergencies），在加州河濱市消防實驗室設立研究中心。1972 年確認需要一套現場層級的指揮管理框架，ICS 概念正式確立（初稱「Field Command Operations System」）。</div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">1970 年代</div>
+        <div class="tl-title">全面研發與野外測試</div>
+        <div class="tl-text">FIRESCOPE 工作小組借鑑二戰退伍軍人帶來的軍事指揮管制經驗，並在大型野地火災救援中反覆測試 ICS。系統設計吸收美國海軍管理層級架構，建立明確指揮鏈、統一術語、可擴展組織等核心要素。1976 年，ICS 從消防專用系統擴展為「全危害、全風險」應用架構。</div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">1980</div>
+        <div class="tl-title">洛杉磯消防局正式採用</div>
+        <div class="tl-text">加州各消防局、加州林業及防火局（CDF）、州緊急事務辦公室（OES）正式採納 ICS，全國野火協調組織（NWCG）開始分析 ICS 的全國推廣可行性，訓練課程同步研發。</div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">1980–1990 年代</div>
+        <div class="tl-title">跨領域擴散採用</div>
+        <div class="tl-text">ICS 從野地消防延伸至危险物質事故、海上事故、執法、醫療等領域。美國海岸防衛隊於 1990 年代初引入，1996 年成為所有石油及危險物質應變行動的法定指揮架構。</div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"><div class="tl-dot-inner"></div></div>
+        <div class="tl-year">2001–2004</div>
+        <div class="tl-title">911 事件後法制化——NIMS 建立</div>
+        <div class="tl-text">九一一恐怖攻擊後，美國總統小布希簽署指令，要求國土安全部建立「全國事故管理系統」（NIMS），將 ICS 納為聯邦政府的法定應急架構。此後，接受聯邦防災補助的各州及地方政府均須實施 ICS。</div>
+      </div>
+
+    </div><!-- /timeline -->
+  </div>
+</section>
+
+<!-- 2. STRUCTURE -->
+<section id="structure">
+  <div class="container">
+    <div class="sec-label">Section 02</div>
+    <h2 class="sec-title">ICS 架構組成</h2>
+    <p class="sec-lead">ICS 以模組化設計為核心，可依事故規模彈性擴充或縮減，形成清晰的指揮層級。</p>
+
+    <!-- Org chart -->
+    <div class="ics-org">
+
+      <!-- IC -->
+      <div class="org-ic">
+        <div class="org-ic-title">Incident Commander</div>
+        <div class="org-ic-name">🎖 現場指揮官 (IC)</div>
+      </div>
+
+      <!-- Staff row -->
+      <div class="org-connector-v"></div>
+      <div class="org-staff-row">
+        <div class="org-staff">📢 資訊官<br><span style="font-size:.72rem;opacity:.8">Public Info</span></div>
+        <div class="org-staff">🛡 安全官<br><span style="font-size:.72rem;opacity:.8">Safety Officer</span></div>
+        <div class="org-staff">🤝 聯絡官<br><span style="font-size:.72rem;opacity:.8">Liaison Officer</span></div>
+      </div>
+
+      <!-- Connector to sections -->
+      <div class="org-connector-v"></div>
+      <div class="org-connector-h">
+        <div style="position:absolute;top:0;left:10%;right:10%;height:2px;background:var(--border);"></div>
+      </div>
+
+      <!-- Five sections -->
+      <div class="org-sections">
+        <div class="sec-card ops">
+          <div class="sec-card-head">
+            <div class="sec-icon">⚡</div>
+            <div>
+              <h3>作業組</h3>
+              <span class="en">Operations Section</span>
+            </div>
+          </div>
+          <p>執行所有戰術行動，包括滅火、救援、醫療、疏散等現場任務，直接完成事故目標。負責現場資源的調配與指揮。</p>
+        </div>
+
+        <div class="sec-card plan">
+          <div class="sec-card-head">
+            <div class="sec-icon">📊</div>
+            <div>
+              <h3>計畫組</h3>
+              <span class="en">Planning Section</span>
+            </div>
+          </div>
+          <p>收集、評估與分析事故資訊，制定事故行動計畫（IAP），預測事故發展趨勢，規劃資源需求與撤離計畫。</p>
+        </div>
+
+        <div class="sec-card log">
+          <div class="sec-card-head">
+            <div class="sec-icon">📦</div>
+            <div>
+              <h3>後勤組</h3>
+              <span class="en">Logistics Section</span>
+            </div>
+          </div>
+          <p>提供人員、裝備、設施、通訊、餐飲、醫療支援等一切後勤需求，確保救援行動永續運作。</p>
+        </div>
+
+        <div class="sec-card fin">
+          <div class="sec-card-head">
+            <div class="sec-icon">💼</div>
+            <div>
+              <h3>財務行政組</h3>
+              <span class="en">Finance / Admin</span>
+            </div>
+          </div>
+          <p>追蹤事故相關費用、合約管理、人員工時記錄、成本分析，並整理各項行政文件以供日後申請補償。</p>
+        </div>
+
+        <div class="sec-card intel">
+          <div class="sec-card-head">
+            <div class="sec-icon">🔍</div>
+            <div>
+              <h3>情資調查組</h3>
+              <span class="en">Intelligence / Invest.</span>
+            </div>
+          </div>
+          <p>視需要設置（選配）。負責蒐集分析威脅情資、涉及刑事或複雜情境時的調查工作，以及資安管理。</p>
+        </div>
+      </div><!-- /org-sections -->
+
+      <div class="callout-info" style="margin-top:1.5rem;margin-bottom:0;">
+        <strong>管理幅度原則（Span of Control）：</strong>每位督導人員最適管轄下屬人數為 <strong>1：5</strong>，可接受範圍為 1：3 至 1：7。規模小的事故，指揮官可一人身兼多組職能；大型複雜事故才需全面展開各組架構。
+      </div>
+
+    </div><!-- /ics-org -->
+
+    <!-- IAP -->
+    <div class="callout-info">
+      <strong>事故行動計畫（Incident Action Plan, IAP）：</strong>每個作戰期（通常 12–24 小時）均須制定書面 IAP，載明事故目標、戰術指派、資源配置、通訊計畫及安全注意事項。IAP 為所有人員的共同行動準據，確保多機關協同作戰時資訊一致。
+    </div>
+
+  </div>
+</section>
+
+<!-- 3. PRINCIPLES -->
+<section id="principles">
+  <div class="container">
+    <div class="sec-label">Section 03</div>
+    <h2 class="sec-title">ICS 核心設計原則</h2>
+    <p class="sec-lead">ICS 成功的關鍵在於一套嚴謹且可跨機關通用的管理原則，這些原則解決了傳統多機關應變中最常見的協調失敗問題。</p>
+
+    <div class="principles">
+
+      <div class="princ-card">
+        <div class="princ-num">01</div>
+        <h3>統一指揮（Unity of Command）</h3>
+        <p>每位人員只向一位上級回報，消除多頭馬車造成的指令衝突，確保指令清晰貫徹。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">02</div>
+        <h3>統一術語（Common Terminology）</h3>
+        <p>使用共同名稱稱呼設施、資源與組織職位，不同機關人員可立即融入同一指揮架構，無需重新熟悉術語。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">03</div>
+        <h3>模組化組織（Modular Organization）</h3>
+        <p>組織結構可依事故規模彈性擴充或縮減。小型事故一人即可，大型災害才全面展開各組架構，避免資源浪費。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">04</div>
+        <h3>整合通訊（Integrated Communications）</h3>
+        <p>事前制定統一通訊計畫，確保各機關使用相容頻道與語言，避免重複呼叫或訊息錯漏。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">05</div>
+        <h3>統一指揮部（Unified Command）</h3>
+        <p>多機關或跨轄區事故時，各機關代表共同組成統一指揮部，在不喪失各自職權下協同決策，擬定共同目標。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">06</div>
+        <h3>責任制（Accountability）</h3>
+        <p>強制執行登記/登出制度（Check-in/Check-out）、個人責任回報（PAR）及資源追蹤，確保每位人員位置及狀態均在掌握之中。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">07</div>
+        <h3>資源管理（Resource Management）</h3>
+        <p>資源依「已指派、候命、失聯」三狀態追蹤管理，需求透過指揮體系逐層申請，避免「自主行動」（freelancing）。</p>
+      </div>
+
+      <div class="princ-card">
+        <div class="princ-num">08</div>
+        <h3>指揮移交（Transfer of Command）</h3>
+        <p>指揮官轉換時，必須執行完整的情況簡報，確保接任者即時掌握所有關鍵資訊，不因人員更替而中斷指揮效能。</p>
+      </div>
+
+    </div><!-- /principles -->
+  </div>
+</section>
+
+<!-- 4. TAIWAN -->
+<section id="taiwan">
+  <div class="container">
+    <div class="sec-label">Section 04</div>
+    <h2 class="sec-title">台灣現況——引進、實踐與挑戰</h2>
+    <p class="sec-lead">台灣從日式指揮模式逐步轉向 ICS 架構，歷經引進、訓練推廣到制度整合等不同階段，目前仍在持續深化中。</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(this,'引進歷程')">引進歷程</button>
+      <button class="tab-btn" onclick="switchTab(this,'現行做法')">現行做法</button>
+      <button class="tab-btn" onclick="switchTab(this,'法制依據')">法制依據</button>
+    </div>
+
+    <div id="引進歷程" class="tab-panel active">
+      <div class="tw-phases">
+
+        <div class="tw-card">
+          <h3>📘 初期：日式模式為主（2010 年前）</h3>
+          <ul>
+            <li>台灣消防體制深受日本影響，以「指揮隊」模式為主</li>
+            <li>內政部消防署自民國 99 年（2010）起辦理消防訓練系統規劃研究</li>
+            <li>初步建立消防救災技能訓練機制</li>
+          </ul>
+        </div>
+
+        <div class="tw-card amber">
+          <h3>📗 轉型：美國 ICS 正式引進（2013–2016）</h3>
+          <ul>
+            <li>民國 102 年（2013）起，逐年邀請美國消防學院（NFA）教官來台授課</li>
+            <li>民國 103 年（2014）消防署召開「ICS 事故現場救災指揮系統訓練」</li>
+            <li>選派人員赴美奧克拉荷馬州立大學（OSU）實習 ICS 全套課程</li>
+            <li>派員赴加州緊急事務辦公室（OES）實地學習 SEMS 運作</li>
+            <li>各縣市消防機關開始認識 ICS 與既有體制的差異</li>
+          </ul>
+        </div>
+
+        <div class="tw-card sage">
+          <h3>📙 深化：制度擴散與演練整合（2017 至今）</h3>
+          <ul>
+            <li>ICS 架構逐步融入大型災害防救演練規劃</li>
+            <li>消防指揮幕僚課程持續更新，納入 ICS 標準職位架構</li>
+            <li>大量傷患事故（MCI）與複合式災害情境採用 ICS 架構</li>
+            <li>部分縣市試行跨機關統一指揮（Unified Command）機制</li>
+          </ul>
+        </div>
+
+        <div class="tw-card coral">
+          <h3>🔥 台灣消防火場指揮現況（近年修法）</h3>
+          <ul>
+            <li>彰化喬友百貨大火（民國 110 年）後，消防署修正「火場指揮及搶救作業要點」</li>
+            <li>明文規範「分區指揮」概念（對應 ICS 的 Division/Group 架構）</li>
+            <li>建立個人責任回報制度（PAR）及統一 Mayday 求救信號</li>
+            <li>初期指揮官→中隊長→大隊長的指揮移交程序漸趨標準化</li>
+          </ul>
+        </div>
+
+      </div><!-- /tw-phases -->
+    </div><!-- /tab 引進歷程 -->
+
+    <div id="現行做法" class="tab-panel">
+      <div class="tw-phases">
+
+        <div class="tw-card">
+          <h3>🚒 火場指揮架構</h3>
+          <ul>
+            <li>到場消防分隊帶隊官擔任「初期指揮官」</li>
+            <li>中隊長、大隊長到場後逐步移交指揮權</li>
+            <li>大型火災設「分區指揮」，管理幅度以 3–7 人為原則</li>
+            <li>安全幕僚負責統整各分區人員清點（PAR）</li>
+          </ul>
+        </div>
+
+        <div class="tw-card amber">
+          <h3>⚕ 大量傷患事故（MCI）</h3>
+          <ul>
+            <li>依 ICS 架構設 Incident Commander（現場指揮官）</li>
+            <li>下設分流組、救治組、運送組等功能性 Group</li>
+            <li>與醫療急救體系及醫院進行聯合演練</li>
+            <li>部分縣市啟用 Unified Command 整合警消醫療指揮</li>
+          </ul>
+        </div>
+
+        <div class="tw-card sage">
+          <h3>🌊 複合式災害應變</h3>
+          <ul>
+            <li>縣市災害應變中心（EOC）整合多機關協調功能</li>
+            <li>參考 ICS 的計畫組、後勤組概念分工</li>
+            <li>防災演練中導入事故行動計畫（IAP）書面製作</li>
+            <li>HSEEP 評估框架逐步引入演練評量作業</li>
+          </ul>
+        </div>
+
+        <div class="tw-card coral">
+          <h3>🎓 訓練與認證</h3>
+          <ul>
+            <li>消防署持續辦理 ICS-100、ICS-200 等基礎課程訓練</li>
+            <li>邀請美國及日本顧問共同開發本土化 ICS 教材</li>
+            <li>大學及學術機構（如台灣海洋大學）投入相關研究</li>
+            <li>警消、軍事、衛生等跨部會協調訓練持續推動</li>
+          </ul>
+        </div>
+
+      </div>
+    </div><!-- /tab 現行做法 -->
+
+    <div id="法制依據" class="tab-panel">
+      <div class="callout-info">
+        台灣目前尚未如美國般以法律明定強制使用 ICS，但以下法規已涵蓋相關精神：
+      </div>
+      <div class="tw-phases">
+        <div class="tw-card">
+          <h3>📜 災害防救法</h3>
+          <ul>
+            <li>規定中央及地方政府設置「災害應變中心」</li>
+            <li>規範各機關配合指揮中樞調度資源之義務</li>
+            <li>為 ICS 多機關整合指揮提供法源基礎</li>
+          </ul>
+        </div>
+        <div class="tw-card amber">
+          <h3>📜 消防法及相關規則</h3>
+          <ul>
+            <li>「火場指揮及搶救作業要點」規範現場指揮體系</li>
+            <li>明定指揮移交、分區指揮、PAR 等程序</li>
+            <li>近年修法大量納入 ICS 精神</li>
+          </ul>
+        </div>
+        <div class="tw-card sage">
+          <h3>📜 緊急醫療救護法</h3>
+          <ul>
+            <li>大量傷患事故應啟動「醫療指揮官」機制</li>
+            <li>與消防 ICS 架構之介面整合持續探討中</li>
+          </ul>
+        </div>
+      </div>
+    </div><!-- /tab 法制依據 -->
+
+  </div>
+</section>
+
+<!-- 5. CHALLENGES -->
+<section id="challenge">
+  <div class="container">
+    <div class="sec-label">Section 05</div>
+    <h2 class="sec-title">挑戰與未來展望</h2>
+    <p class="sec-lead">台灣在 ICS 深化應用上面臨多項結構性挑戰，亦有多個可期待的突破方向。</p>
+
+    <div class="challenge-grid">
+
+      <div class="chall-card">
+        <div class="chall-icon">⚠️</div>
+        <div>
+          <h3>文化與習慣慣性</h3>
+          <p>台灣消防體制深受日式文化影響，對「職位取代銜級」的 ICS 邏輯仍有適應落差；資深官員到場後是否自動接管指揮，各縣市做法不一。</p>
+        </div>
+      </div>
+
+      <div class="chall-card">
+        <div class="chall-icon">🔗</div>
+        <div>
+          <h3>跨機關整合不足</h3>
+          <p>消防、警察、衛生、軍事等機關仍各有指揮體系，統一指揮（Unified Command）機制尚未全面建立，複合式災害時容易各行其是。</p>
+        </div>
+      </div>
+
+      <div class="chall-card">
+        <div class="chall-icon">📚</div>
+        <div>
+          <h3>訓練標準化待強化</h3>
+          <p>ICS 各級課程（ICS-100 至 ICS-400）在台灣尚未全面系統化，訓練密度與深度仍與美國有相當差距，本土化教材仍在發展中。</p>
+        </div>
+      </div>
+
+      <div class="chall-card">
+        <div class="chall-icon">💻</div>
+        <div>
+          <h3>數位化整合機會</h3>
+          <p>科技化應變工具（GIS 即時資源追蹤、數位 IAP、無人機現場回傳）可大幅強化 ICS 運作效率，目前各縣市採用程度不一，仍有廣大空間。</p>
+        </div>
+      </div>
+
+      <div class="chall-card">
+        <div class="chall-icon">🌐</div>
+        <div>
+          <h3>國際接軌與借鑑</h3>
+          <p>台灣可進一步參考美國 NIMS、澳洲 AIIMS 等成熟體系，並與日本防災廳新設的指揮體系研究接軌，建立具台灣特色的現場指揮規範。</p>
+        </div>
+      </div>
+
+      <div class="chall-card">
+        <div class="chall-icon">📋</div>
+        <div>
+          <h3>演練評估制度化</h3>
+          <p>導入 HSEEP 標準化演練評估方法，以能力為基準（Capability-based evaluation）衡量 ICS 的真實執行成效，形成持續改善循環。</p>
+        </div>
+      </div>
+
+    </div><!-- /challenge-grid -->
+
+    <div class="callout-info" style="margin-top:2.5rem;">
+      <strong>小結：</strong>ICS 並非台灣消防的陌生概念，但從「知道 ICS」到「真正按 ICS 運作」之間，仍需要持續的制度建設、跨機關演練與文化轉型。近年消防署修法方向已展現出明顯的 ICS 精神轉化，顯示台灣正穩健地朝標準化現場指揮體系邁進。
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <strong>ICS 事故現場指揮系統｜災害防救知識平台</strong><br>
+  本頁內容參考 FEMA/NIMS、FIRESCOPE、內政部消防署出國報告及相關學術文獻整理製作。<br>
+  資料性質為教育用途，實際應變請依各機關現行規定辦理。
+</footer>
+
+<script>
+function switchTab(btn, id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+</script>
+
+</body>
+</html>
